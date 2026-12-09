@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rini</title>
+    <script src="texte.js"></script>
     <style>
         * {
             margin: 0;
@@ -603,6 +604,125 @@
             color: #111;
         }
 
+
+        /* ===== Bearbeiten-Modus (nur für Finn sichtbar) ===== */
+        .edit-toggle {
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            z-index: 1000;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid rgba(0,0,0,0.12);
+            background: #fff;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+            font-size: 20px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+        }
+
+        .edit-toggle.available {
+            display: flex;
+        }
+
+        .edit-toggle:hover {
+            transform: scale(1.08);
+        }
+
+        .edit-panel {
+            position: fixed;
+            right: 16px;
+            bottom: 72px;
+            z-index: 1001;
+            width: min(380px, calc(100vw - 32px));
+            max-height: calc(100vh - 96px);
+            overflow-y: auto;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+            padding: 18px 18px 14px;
+            display: none;
+            text-align: left;
+        }
+
+        .edit-panel.open {
+            display: block;
+        }
+
+        .edit-panel h2 {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .edit-panel .edit-hint {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .edit-panel label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #555;
+            margin: 10px 0 4px;
+        }
+
+        .edit-panel input,
+        .edit-panel textarea {
+            width: 100%;
+            font: inherit;
+            font-size: 14px;
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            resize: vertical;
+        }
+
+        .edit-panel input:focus,
+        .edit-panel textarea:focus {
+            outline: 2px solid #f5a3c4;
+            border-color: transparent;
+        }
+
+        .edit-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .edit-actions button {
+            font: inherit;
+            font-size: 14px;
+            padding: 8px 14px;
+            border-radius: 20px;
+            border: 1px solid rgba(0,0,0,0.12);
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .edit-actions .edit-save {
+            background: #FFDAE9;
+            font-weight: 600;
+        }
+
+        .edit-status {
+            font-size: 13px;
+            color: #2e7d32;
+            margin-top: 10px;
+            min-height: 18px;
+        }
+
+        .edit-status.error {
+            color: #c41e3a;
+        }
     </style>
 </head>
 <body>
@@ -625,42 +745,94 @@
         <div class="modal-inner">
             <!-- VIEW: Puzzle (playing + completed state in same view) -->
             <div id="puzzleView" class="modal-view">
-                <h1 class="modal-title">Bitte löse dieses Rätsel für mich Rini <3 </h1>
+                <h1 class="modal-title" data-text="ueberschrift"></h1>
                 <div class="puzzle-container" id="puzzleContainer">
                     <div class="puzzle-grid-wrap" id="puzzleGridWrap">
                         <div class="puzzle-grid" id="puzzleGrid"></div>
                         <div class="puzzle-full-image-overlay" id="puzzleFullImageOverlay">
-                            <img src="images/full-image.png" alt="" />
+                            <img src="images/Bild-komplett.jpg" alt="" />
                         </div>
                     </div>
                 </div>
                 <div class="puzzle-reveal-text" id="puzzleRevealText">
-                    <p class="complete-line">Perfekt du das es gelöst, sehr gut!!!
-            </p>
-                    <p class="valentine-question"> Möchtest du mit mir dein/unser Jahr 2027 starten und mir deinen Neujahreskuss geben? <3</p>
-                    <button type="button" class="yes-only-btn" id="yesBtn">Yes</button>
+                    <p class="complete-line" data-text="geloestText"></p>
+                    <p class="valentine-question" data-text="frage"></p>
+                    <button type="button" class="yes-only-btn" id="yesBtn" data-text="jaButton"></button>
                 </div>
             </div>
 
             <!-- VIEW: Success -->
             <div id="successView" class="modal-view">
-                <p class="modal-title">Yess ich freu mich. I LOVE YOU, dein Finn  </p>
+                <p class="modal-title" data-text="erfolgText"></p>
                 <div class="success-gif-wrap">
                     <img src="giphy.gif" alt="" />
                 </div>
-                <button type="button" class="reset-btn" id="resetBtn">Reset</button>
+                <button type="button" class="reset-btn" id="resetBtn" data-text="resetButton"></button>
             </div>
         </div>
     </div>
 
+    <!-- BEARBEITEN: Stift-Knopf + Textfelder (nur lokal oder mit ?bearbeiten sichtbar) -->
+    <button type="button" class="edit-toggle" id="editToggle" title="Texte bearbeiten" aria-label="Texte bearbeiten">✏️</button>
+    <div class="edit-panel" id="editPanel">
+        <h2>Texte bearbeiten</h2>
+        <p class="edit-hint">Tippen ändert die Seite sofort. Mit „Speichern“ landet alles in der Datei <b>texte.js</b> im Puzzle-Ordner.</p>
+        <div id="editFields"></div>
+        <div class="edit-actions">
+            <button type="button" class="edit-save" id="editSave">Speichern</button>
+            <button type="button" id="editSolve">Puzzle lösen (Test)</button>
+            <button type="button" id="editClose">Schließen</button>
+        </div>
+        <div class="edit-status" id="editStatus"></div>
+    </div>
+
     <script>
-        // ENVELOPE → MODAL (one modal, two views: puzzle + success)
+        // ===== TEXTE =====
+        // Standardwerte, falls texte.js fehlt. Die echten Texte stehen in texte.js.
+        const STANDARD_TEXTE = {
+            seitenTitel: 'Rini',
+            ueberschrift: 'Bitte löse dieses Rätsel für mich Rini <3',
+            geloestText: 'Perfekt, du hast es gelöst, sehr gut!!!',
+            frage: 'Möchtest du mit mir dein/unser Jahr 2027 starten und mir deinen Neujahreskuss geben? <3',
+            jaButton: 'Yes',
+            erfolgText: 'Yess ich freu mich. I LOVE YOU, dein Finn',
+            resetButton: 'Reset'
+        };
+        const TEXTE = Object.assign({}, STANDARD_TEXTE, window.TEXTE || {});
+
+        const FELDER = [
+            { key: 'seitenTitel', label: 'Titel im Browser-Tab' },
+            { key: 'ueberschrift', label: 'Überschrift über dem Puzzle', lang: true },
+            { key: 'geloestText', label: 'Text nach dem Lösen', lang: true },
+            { key: 'frage', label: 'Die Frage', lang: true },
+            { key: 'jaButton', label: 'Text auf dem Ja-Knopf' },
+            { key: 'erfolgText', label: 'Text nach dem Ja', lang: true },
+            { key: 'resetButton', label: 'Text auf dem Reset-Knopf' }
+        ];
+
+        function wendeTexteAn() {
+            document.title = TEXTE.seitenTitel;
+            document.querySelectorAll('[data-text]').forEach(el => {
+                el.textContent = TEXTE[el.dataset.text] || '';
+            });
+        }
+        wendeTexteAn();
+
+        // ===== ENVELOPE → MODAL (one modal, two views: puzzle + success) =====
         const envelopeStage = document.getElementById('envelopeStage');
         const envelope = document.getElementById('envelope');
         const puzzleGrid = document.getElementById('puzzleGrid');
         const puzzleView = document.getElementById('puzzleView');
         const successView = document.getElementById('successView');
-        
+
+        function zeigePuzzle() {
+            envelopeStage.style.display = 'none';
+            document.body.classList.add('show-modal');
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => puzzleView.classList.add('visible'));
+            });
+        }
+
         envelope.addEventListener('click', () => {
             envelope.style.pointerEvents = 'none';
             const heart = envelope.querySelector('.envelope-heart');
@@ -669,99 +841,109 @@
                 envelope.classList.add('opening');
                 setTimeout(() => {
                     envelopeStage.classList.add('envelope-stage-fade-out');
-                    setTimeout(() => {
-                        envelopeStage.style.display = 'none';
-                        document.body.classList.add('show-modal');
-                        requestAnimationFrame(() => {
-                            requestAnimationFrame(() => puzzleView.classList.add('visible'));
-                        });
-                    }, 450);
+                    setTimeout(zeigePuzzle, 450);
                 }, 700);
             }, 380);
         });
-        
+
+        // ===== PUZZLE =====
         let tiles = [];
-        
-        // 3x3 puzzle: pieces 1–9, empty piece is 3 (top-right).
-        const EMPTY_PIECE = 3;
-        const solution = [1, 2, 3, 4, 5, 6, 7, 8, 9]; // empty (3) at index 2 = top-right
+        let geloest = false;
+
+        // 3x3 puzzle: pieces 1–9, empty piece is 1 (top-left).
+        const EMPTY_PIECE = 1;
+        const solution = [1, 2, 3, 4, 5, 6, 7, 8, 9];
         let currentState = [...solution];
-        
+
+        function tileBild(piece) {
+            return `images/Teil-${piece}.jpg`;
+        }
+
         function initPuzzle() {
             scramblePuzzle();
             renderPuzzle();
         }
-        
+
+        // SCHWIERIGKEIT: so viele Züge wird gemischt. Weniger = leichter.
+        // Das Puzzle ist dann in höchstens so vielen Zügen lösbar (z. B. 4 = leicht, 6 = mittel, 10 = schwer).
+        const MISCH_ZUEGE = 4;
+
         function scramblePuzzle() {
-            // TESTING NOTE: Use "i < 1" instead of "i < 10" so that the puzzle is one move away from completion
-            for (let i = 0; i < 10; i++) {
-                const emptyIndex = currentState.indexOf(EMPTY_PIECE);
-                const validMoves = getValidMoves(emptyIndex);
-                const randomMove = validMoves[Math.floor(Math.random() * validMoves.length)];
-                [currentState[emptyIndex], currentState[randomMove]] = [currentState[randomMove], currentState[emptyIndex]];
-            }
+            // Zufällige Züge, ohne direkt zurückzuschieben. Ist es danach zufällig gelöst, nochmal mischen.
+            do {
+                currentState = [...solution];
+                let letzterPlatz = -1;
+                for (let i = 0; i < MISCH_ZUEGE; i++) {
+                    const emptyIndex = currentState.indexOf(EMPTY_PIECE);
+                    const validMoves = getValidMoves(emptyIndex).filter(m => m !== letzterPlatz);
+                    const randomMove = validMoves[Math.floor(Math.random() * validMoves.length)];
+                    [currentState[emptyIndex], currentState[randomMove]] = [currentState[randomMove], currentState[emptyIndex]];
+                    letzterPlatz = emptyIndex;
+                }
+            } while (isPuzzleSolved());
         }
-        
+
         function getValidMoves(emptyIndex) {
             const validMoves = [];
             const row = Math.floor(emptyIndex / 3);
             const col = emptyIndex % 3;
-            
+
             if (row > 0) validMoves.push(emptyIndex - 3);
             if (row < 2) validMoves.push(emptyIndex + 3);
             if (col > 0) validMoves.push(emptyIndex - 1);
             if (col < 2) validMoves.push(emptyIndex + 1);
-            
+
             return validMoves;
         }
-        
+
         function renderPuzzle() {
             puzzleGrid.innerHTML = '';
             tiles = [];
-            
+
             currentState.forEach((piece, index) => {
                 const tile = document.createElement('div');
                 tile.className = 'puzzle-tile';
-                
+
                 if (piece === EMPTY_PIECE) {
                     tile.classList.add('empty');
                     // No image: empty space is transparent until puzzle is solved
                 } else {
-                    tile.style.backgroundImage = `url('images/tile-${piece}.png')`;
+                    tile.style.backgroundImage = `url('${tileBild(piece)}')`;
                     tile.onclick = () => moveTile(index);
                 }
-                
+
                 puzzleGrid.appendChild(tile);
                 tiles.push(tile);
             });
         }
-        
+
         function moveTile(index) {
+            if (geloest) return;
             const emptyIndex = currentState.indexOf(EMPTY_PIECE);
             const validMoves = getValidMoves(emptyIndex);
-            
+
             if (validMoves.includes(index)) {
                 [currentState[emptyIndex], currentState[index]] = [currentState[index], currentState[emptyIndex]];
                 renderPuzzle();
-                
-                // Check if solved
+
                 if (isPuzzleSolved()) {
+                    geloest = true;
                     setTimeout(onPuzzleSolved, 300);
                 }
             }
         }
-        
+
         function isPuzzleSolved() {
             return currentState.every((tile, index) => tile === solution[index]);
         }
-        
+
         function onPuzzleSolved() {
             const puzzleContainer = document.getElementById('puzzleContainer');
             const puzzleGridWrap = document.getElementById('puzzleGridWrap');
             const puzzleRevealText = document.getElementById('puzzleRevealText');
             const puzzleFullImageOverlay = document.getElementById('puzzleFullImageOverlay');
             const emptyTile = puzzleGrid.querySelector('.puzzle-tile.empty');
-            if (emptyTile) emptyTile.style.backgroundImage = "url('images/tile-3.png')";
+            if (emptyTile) emptyTile.style.backgroundImage = `url('${tileBild(EMPTY_PIECE)}')`;
             puzzleContainer.classList.add('completed');
             puzzleGrid.classList.add('merging');
             setTimeout(() => {
@@ -772,23 +954,10 @@
                 }, 250);
             }, 280);
         }
-        
-        function createSparkles(x, y) {
-            for (let i = 0; i < 5; i++) {
-                setTimeout(() => {
-                    const sparkle = document.createElement('div');
-                    sparkle.className = 'sparkle';
-                    sparkle.style.left = x + (Math.random() - 0.5) * 50 + 'px';
-                    sparkle.style.top = y + (Math.random() - 0.5) * 50 + 'px';
-                    sparkle.style.background = ['#f093fb', '#f5576c', '#ffd700'][Math.floor(Math.random() * 3)];
-                    document.body.appendChild(sparkle);
-                    setTimeout(() => sparkle.remove(), 1000);
-                }, i * 50);
-            }
-        }
-        
+
         initPuzzle();
-        
+
+        // ===== JA → ERFOLG =====
         const container = document.querySelector('.container');
         document.getElementById('yesBtn').addEventListener('click', () => {
             runConfettiFor(10000);
@@ -798,11 +967,11 @@
                 requestAnimationFrame(() => successView.classList.add('visible'));
             });
         });
-        
+
         document.getElementById('resetBtn').addEventListener('click', () => {
             window.location.reload();
         });
-        
+
         function runConfettiFor(ms) {
             const end = Date.now() + ms;
             function tick() {
@@ -813,7 +982,7 @@
             }
             tick();
         }
-        
+
         function createConfetti() {
             const confetti = document.createElement('div');
             confetti.className = 'confetti';
@@ -825,6 +994,100 @@
             document.body.appendChild(confetti);
             setTimeout(() => confetti.remove(), (duration + 0.5) * 1000);
         }
+
+        // ===== BEARBEITEN-MODUS =====
+        // Sichtbar, wenn die Seite lokal geöffnet ist (Doppelklick auf index.html)
+        // oder online mit ?bearbeiten am Ende der Adresse. Rini sieht den Stift online also nicht.
+        (function bearbeitenModus() {
+            const params = new URLSearchParams(location.search);
+            const erlaubt = location.protocol === 'file:' || params.has('bearbeiten');
+            if (!erlaubt) return;
+
+            const toggle = document.getElementById('editToggle');
+            const panel = document.getElementById('editPanel');
+            const fields = document.getElementById('editFields');
+            const status = document.getElementById('editStatus');
+            let dateiHandle = null;
+
+            toggle.classList.add('available');
+
+            FELDER.forEach(f => {
+                const label = document.createElement('label');
+                label.textContent = f.label;
+                label.htmlFor = 'feld-' + f.key;
+                const input = document.createElement(f.lang ? 'textarea' : 'input');
+                input.id = 'feld-' + f.key;
+                if (f.lang) input.rows = 2;
+                input.value = TEXTE[f.key];
+                input.addEventListener('input', () => {
+                    TEXTE[f.key] = input.value;
+                    wendeTexteAn();
+                    zeigeStatus('Noch nicht gespeichert');
+                });
+                fields.append(label, input);
+            });
+
+            toggle.addEventListener('click', () => panel.classList.toggle('open'));
+            document.getElementById('editClose').addEventListener('click', () => panel.classList.remove('open'));
+
+            document.getElementById('editSolve').addEventListener('click', () => {
+                if (geloest) return;
+                if (envelopeStage.style.display !== 'none') zeigePuzzle();
+                currentState = [...solution];
+                renderPuzzle();
+                geloest = true;
+                setTimeout(onPuzzleSolved, 300);
+            });
+
+            function zeigeStatus(text, fehler) {
+                status.textContent = text;
+                status.classList.toggle('error', !!fehler);
+            }
+
+            function texteDatei() {
+                const zeilen = FELDER.map(f => `  ${JSON.stringify(f.key)}: ${JSON.stringify(TEXTE[f.key])}`);
+                return '// Alle Texte des Schiebepuzzles.\n'
+                    + '// Am einfachsten änderst du sie direkt auf der Seite: Stift-Knopf unten rechts → Text ändern → Speichern.\n'
+                    + '// Du kannst sie aber auch hier im Editor ändern (nur den Text zwischen den Anführungszeichen).\n'
+                    + 'window.TEXTE = {\n' + zeilen.join(',\n') + '\n};\n';
+            }
+
+            function herunterladen(inhalt) {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([inhalt], { type: 'text/javascript' }));
+                link.download = 'texte.js';
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                zeigeStatus('texte.js wurde heruntergeladen. Leg sie in den Puzzle-Ordner und ersetze die alte.');
+            }
+
+            document.getElementById('editSave').addEventListener('click', async () => {
+                const inhalt = texteDatei();
+                if (!window.showSaveFilePicker) {
+                    herunterladen(inhalt);
+                    return;
+                }
+                try {
+                    if (!dateiHandle) {
+                        dateiHandle = await window.showSaveFilePicker({
+                            id: 'schiebepuzzle-rini',
+                            suggestedName: 'texte.js',
+                            types: [{ description: 'Texte', accept: { 'text/javascript': ['.js'] } }]
+                        });
+                    }
+                    const writer = await dateiHandle.createWritable();
+                    await writer.write(inhalt);
+                    await writer.close();
+                    zeigeStatus('Gespeichert ✓');
+                } catch (e) {
+                    if (e.name === 'AbortError') {
+                        zeigeStatus('Speichern abgebrochen', true);
+                    } else {
+                        herunterladen(inhalt);
+                    }
+                }
+            });
+        })();
     </script>
 </body>
 </html>
